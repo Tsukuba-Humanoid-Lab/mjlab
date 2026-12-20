@@ -14,6 +14,23 @@ mjlab combines [Isaac Lab](https://github.com/isaac-sim/IsaacLab)'s manager-base
 The framework provides composable building blocks for environment design,
 with minimal dependencies and direct access to native MuJoCo data structures.
 
+## This fork
+
+Tsukuba-Humanoid-Lab's fork of [mujocolab/mjlab](https://github.com/mujocolab/mjlab)
+adds, on `main`:
+
+- The AIST HRP-5P humanoid in the asset zoo, with the `Mjlab-Velocity-Flat-HRP5P`
+  and `Mjlab-Velocity-Rough-HRP5P` velocity tracking tasks. The model comes from
+  the private `isri-aist/hrp5p_mj_description` repository and is not bundled:
+  fetch it with `scripts/tools/download_hrp5p.sh`.
+- `scripts/tools/export_policy_npz.py`, which exports a checkpoint's actor to a
+  torch-free `.npz`, and the HRP-5P flat policy exported with it in
+  [`policies/flat/v1`](policies/flat/v1/README.md).
+- A `warp-lang>=1.17` floor, so mjlab installs in the same environment as cuPIQP.
+
+The rest of this README is upstream's: its badges, links and install commands
+point at mujocolab/mjlab.
+
 ## Getting Started
 
 mjlab requires an NVIDIA GPU for training. macOS is supported for evaluation only.

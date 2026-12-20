@@ -17,4 +17,4 @@ uv run python scripts/tools/export_policy_npz.py Mjlab-Velocity-Flat-HRP5P \
 ```
 
 Raw URL for consumers (e.g. the leaderboard):
-`https://raw.githubusercontent.com/5730289021-NN/mjlab/main/policies/flat/v1/params.npz`
+`https://raw.githubusercontent.com/Tsukuba-Humanoid-Lab/mjlab/main/policies/flat/v1/params.npz`
