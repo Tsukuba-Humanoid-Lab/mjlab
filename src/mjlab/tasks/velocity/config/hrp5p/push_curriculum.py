@@ -15,15 +15,29 @@ if TYPE_CHECKING:
   from mjlab.envs import ManagerBasedRlEnv
 
 
+FOLLOW_WINDOW_S = 1.0
+FOLLOW_SETTLE_S = 0.5  # Time to react to a new command before the window starts.
+FOLLOW_ABS = 0.1  # m/s
+FOLLOW_REL = 0.4
+
+
 class adaptive_push:
   """Push a body for a short time, harder the better the robot recovers.
 
   Every environment has its own impulse limit. A push is a constant horizontal force
   at the body's center of mass, in a random direction, whose impulse is
-  ``min_fraction`` to 1 times the limit. If the robot is still up ``recovery_s``
-  after a push of at least ``promote_fraction`` of the limit, the limit rises by
-  ``step_up``. If it falls before that, the limit drops by ``step_down``. A time-out
-  changes nothing.
+  ``min_fraction`` to 1 times the limit. ``recovery_s`` later the push is judged:
+
+  * The robot fell before that, or is up but does not follow its velocity command: the
+    limit drops by ``step_down``.
+  * It follows its command, and the push had at least ``promote_fraction`` of the limit:
+    the limit rises by ``step_up``.
+  * The episode timed out, or the command changed too recently to tell: no change.
+
+  Following the command matters: a robot that stands braced survives the strongest
+  pushes, so rewarding survival alone teaches it to stop walking. It counts as following
+  if its velocity, averaged over the last ``FOLLOW_WINDOW_S``, is within
+  ``FOLLOW_ABS + FOLLOW_REL * |command|`` of the command.
 
   Use with ``mode="step"``, and log the limit with :func:`push_limit`.
   """
@@ -37,16 +51,22 @@ class adaptive_push:
     self._interval_s: tuple[float, float] = p["interval_s"]
     self._recovery_s: float = p["recovery_s"]
     self._step_down: float = p["step_down"]
+    self._command_name: str = p["command_name"]
     if self._interval_s[0] < self._recovery_s:
       raise ValueError("A push must not start before the last one is judged.")
 
     n, device = env.num_envs, env.device
-    self.limit = torch.full((n,), float(self._min_impulse), device=device)
+    initial = p.get("initial_impulse", self._min_impulse)
+    self.limit = torch.full((n,), float(initial), device=device)
     """Current impulse limit of each environment (N s)."""
     self._impulse = torch.zeros(n, device=device)
     self._force_left = torch.zeros(n, dtype=torch.long, device=device)
     self._judge_left = torch.zeros(n, device=device)
     self._next_push = self._sample_interval(n)
+    self._command = torch.zeros(n, 2, device=device)
+    self._command_age = torch.zeros(n, device=device)
+    self._error_sum = torch.zeros(n, 2, device=device)
+    self._error_steps = torch.zeros(n, device=device)
 
   def _sample_interval(self, n: int) -> torch.Tensor:
     low, high = self._interval_s
@@ -56,6 +76,24 @@ class adaptive_push:
     self._asset.write_external_wrench_to_sim(
       force, torch.zeros_like(force), env_ids=env_ids, body_ids=self._body_ids
     )
+
+  def _lower_limit(self, env_ids: torch.Tensor) -> None:
+    self.limit[env_ids] = (self.limit[env_ids] - self._step_down).clamp(
+      min=self._min_impulse
+    )
+
+  def _track_command(self, dt: float) -> None:
+    """Average the velocity error over the end of the time a push is judged for."""
+    command = self._env.command_manager.get_command(self._command_name)
+    assert command is not None
+    command = command[:, :2]
+    changed = (command - self._command).norm(dim=1) > 0.1
+    self._command_age = torch.where(changed, 0.0, self._command_age + dt)
+    self._command = command.clone()
+    window = (self._judge_left > 0) & (self._judge_left <= FOLLOW_WINDOW_S)
+    error = command - self._asset.data.root_link_lin_vel_b[:, :2]
+    self._error_sum += error * window.unsqueeze(1)
+    self._error_steps += window
 
   def __call__(
     self,
@@ -68,10 +106,13 @@ class adaptive_push:
     recovery_s: float,
     step_up: float,
     step_down: float,
+    command_name: str,
+    initial_impulse: float | None = None,
     min_fraction: float = 0.3,
     promote_fraction: float = 0.7,
   ) -> None:
     del env_ids, asset_cfg, impulse_range, interval_s, step_down  # Read at init.
+    del command_name, initial_impulse
     dt = env.step_dt
 
     # End the pushes that have lasted long enough.
@@ -81,12 +122,20 @@ class adaptive_push:
     if len(ended) > 0:
       self._write_force(ended, torch.zeros(len(ended), 1, 3, device=env.device))
 
-    # Raise the limit of the robots that recovered from a hard enough push.
+    # Judge the pushes whose recovery time is over.
+    self._track_command(dt)
     judging = self._judge_left > 0
     self._judge_left[judging] -= dt
-    recovered = judging & (self._judge_left <= 0)
-    promoted = recovered & (self._impulse >= promote_fraction * self.limit)
-    self.limit[promoted] = (self.limit[promoted] + step_up).clamp(max=self._max_impulse)
+    judged = judging & (self._judge_left <= 0)
+    if judged.any():
+      judged &= self._command_age >= FOLLOW_WINDOW_S + FOLLOW_SETTLE_S
+      error = self._error_sum / self._error_steps.clamp(min=1).unsqueeze(1)
+      allowed = FOLLOW_ABS + FOLLOW_REL * self._command.norm(dim=1)
+      follows = error.norm(dim=1) <= allowed
+      hard = self._impulse >= promote_fraction * self.limit
+      raised = judged & follows & hard
+      self.limit[raised] = (self.limit[raised] + step_up).clamp(max=self._max_impulse)
+      self._lower_limit((judged & ~follows).nonzero().squeeze(-1))
 
     # Start new pushes.
     self._next_push -= dt
@@ -105,6 +154,8 @@ class adaptive_push:
     self._impulse[ids] = impulse
     self._force_left[ids] = steps
     self._judge_left[ids] = recovery_s
+    self._error_sum[ids] = 0.0
+    self._error_steps[ids] = 0.0
     self._next_push[ids] = self._sample_interval(n)
 
   def reset(self, env_ids: torch.Tensor | slice | None = None) -> None:
@@ -116,7 +167,7 @@ class adaptive_push:
       (self._judge_left[env_ids] > 0)
       & self._env.termination_manager.terminated[env_ids]
     ]
-    self.limit[fell] = (self.limit[fell] - self._step_down).clamp(min=self._min_impulse)
+    self._lower_limit(fell)
 
     pushing = env_ids[self._force_left[env_ids] > 0]
     if len(pushing) > 0:
@@ -127,6 +178,7 @@ class adaptive_push:
     self._force_left[env_ids] = 0
     self._judge_left[env_ids] = 0.0
     self._next_push[env_ids] = self._sample_interval(len(env_ids))
+    self._command_age[env_ids] = 0.0
 
 
 def push_limit(

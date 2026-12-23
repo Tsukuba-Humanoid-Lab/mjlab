@@ -13,8 +13,9 @@ PARAMS: dict[str, Any] = {
   "asset_cfg": SceneEntityCfg("robot", body_ids=[1]),
   "impulse_range": (15.0, 60.0),
   "duration_s": 0.1,
-  "interval_s": (1.0, 1.0),
-  "recovery_s": 0.5,
+  "interval_s": (2.0, 2.0),
+  "recovery_s": 1.5,
+  "command_name": "twist",
   "step_up": 10.0,
   "step_down": 20.0,
   "min_fraction": 1.0,
@@ -29,9 +30,13 @@ class World:
     self.force = torch.zeros(2, 3)
     self.impulse = torch.zeros(2, 3)
     robot = Mock()
+    self.command = torch.tensor([[0.3, 0.0, 0.0], [0.3, 0.0, 0.0]])
+    self.velocity = self.command.clone()
+    robot.data.root_link_lin_vel_b = self.velocity
     robot.write_external_wrench_to_sim = self._write
     self.env = Mock(num_envs=2, device="cpu", step_dt=0.02, scene={"robot": robot})
     self.env.termination_manager.terminated = torch.zeros(2, dtype=torch.bool)
+    self.env.command_manager.get_command = lambda name: self.command
     self.push = adaptive_push(Mock(params=self.params), self.env)
 
   def _write(self, forces, torques, env_ids, body_ids):
@@ -51,7 +56,7 @@ class World:
 
 def test_push_is_horizontal_and_has_the_sampled_impulse():
   w = World()
-  w.step(49)
+  w.step(99)
   assert not w.force.any()
   w.step(8)
   assert not w.force.any()  # Over after 0.1 s.
@@ -61,24 +66,52 @@ def test_push_is_horizontal_and_has_the_sampled_impulse():
 
 def test_limit_rises_after_recovery_up_to_the_maximum():
   w = World()
-  w.step(60)
+  w.step(160)
   assert w.push.limit.tolist() == [15.0, 15.0]  # Not judged yet.
   w.step(20)
   assert w.push.limit.tolist() == [25.0, 25.0]
-  w.step(500)
+  w.step(900)
   assert w.push.limit.tolist() == [60.0, 60.0]
+
+
+def test_standing_still_lowers_the_limit():
+  w = World()
+  w.push.limit[:] = 50.0
+  w.velocity[0] = 0.0  # Up, but ignores its 0.3 m/s command.
+  w.step(180)
+  assert w.push.limit.tolist() == [30.0, 60.0]
+
+
+def test_sway_around_the_command_counts_as_following():
+  w = World()
+  for k in range(180):
+    w.velocity[:, 1] = 0.4 if k % 10 < 5 else -0.4
+    w.step()
+  assert w.push.limit.tolist() == [25.0, 25.0]
+
+
+def test_recent_command_change_is_not_judged():
+  w = World()
+  w.step(160)
+  w.command[0, 0] = -0.8  # The robot has not reacted yet.
+  w.step(20)
+  assert w.push.limit.tolist() == [15.0, 25.0]
+
+
+def test_initial_limit():
+  assert World(initial_impulse=40.0).push.limit.tolist() == [40.0, 40.0]
 
 
 def test_weak_push_does_not_raise_the_limit():
   w = World(min_fraction=0.0, promote_fraction=1.1)
-  w.step(300)
+  w.step(500)
   assert w.push.limit.tolist() == [15.0, 15.0]
 
 
 def test_fall_lowers_only_the_limit_of_the_robot_that_fell():
   w = World()
   w.push.limit[:] = 50.0
-  w.step(52)
+  w.step(102)
   assert w.force.any(dim=1).all()
   w.end_episode(0, fell=True)
   assert w.push.limit.tolist() == [30.0, 50.0]
@@ -89,7 +122,7 @@ def test_fall_before_a_push_or_time_out_keeps_the_limit():
   w = World()
   w.push.limit[:] = 50.0
   w.end_episode(0, fell=True)
-  w.step(52)
+  w.step(102)
   w.end_episode(0, fell=False)
   w.end_episode(1, fell=False)
   assert w.push.limit.tolist() == [50.0, 50.0]
@@ -97,7 +130,7 @@ def test_fall_before_a_push_or_time_out_keeps_the_limit():
 
 def test_limit_never_drops_below_the_minimum():
   w = World()
-  w.step(52)
+  w.step(102)
   w.end_episode(0, fell=True)
   assert w.push.limit[0] == 15.0
 

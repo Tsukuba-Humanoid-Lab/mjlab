@@ -258,9 +258,10 @@ def hrp5p_push_recovery_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg
     mode="step",
     params={
       "asset_cfg": SceneEntityCfg("robot", body_names=(PELVIS,)),
-      "impulse_range": (15.0, 270.0),
+      "command_name": "twist",
+      "impulse_range": (15.0, 240.0),
       "duration_s": 0.1,
-      "interval_s": (3.0, 5.0),
+      "interval_s": (4.0, 8.0),
       "recovery_s": 3.0,
       "step_up": 7.5,
       "step_down": 30.0,
