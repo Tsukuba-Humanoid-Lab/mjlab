@@ -8,8 +8,10 @@ from mjlab.asset_zoo.robots import (
 from mjlab.envs import ManagerBasedRlEnvCfg
 from mjlab.envs import mdp as envs_mdp
 from mjlab.envs.mdp.actions import JointPositionActionCfg
+from mjlab.managers.curriculum_manager import CurriculumTermCfg
 from mjlab.managers.event_manager import EventTermCfg
 from mjlab.managers.reward_manager import RewardTermCfg
+from mjlab.managers.scene_entity_config import SceneEntityCfg
 from mjlab.sensor import (
   ContactMatch,
   ContactSensorCfg,
@@ -21,6 +23,8 @@ from mjlab.sensor import (
 from mjlab.tasks.velocity import mdp
 from mjlab.tasks.velocity.mdp import UniformVelocityCommandCfg
 from mjlab.tasks.velocity.velocity_env_cfg import make_velocity_env_cfg
+
+from .push_curriculum import adaptive_push, push_limit
 
 # HRP-5P link names.
 PELVIS = "Body"
@@ -237,4 +241,32 @@ def hrp5p_official_gains_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCf
   """
   cfg = hrp5p_flat_env_cfg(play=play)
   cfg.scene.entities = {"robot": get_hrp5p_official_gains_robot_cfg()}
+  return cfg
+
+
+def hrp5p_push_recovery_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
+  """Create the official-gains flat configuration with pushes of growing strength.
+
+  The pushes are those of the humanoid leaderboard: a horizontal force on the pelvis for
+  0.1 s. Its level n is an impulse of 15 n N s, up to n = 15 (225 N s).
+  """
+  cfg = hrp5p_official_gains_flat_env_cfg(play=play)
+  if play:
+    return cfg
+  cfg.events["push_pelvis"] = EventTermCfg(
+    func=adaptive_push,
+    mode="step",
+    params={
+      "asset_cfg": SceneEntityCfg("robot", body_names=(PELVIS,)),
+      "impulse_range": (15.0, 270.0),
+      "duration_s": 0.1,
+      "interval_s": (3.0, 5.0),
+      "recovery_s": 3.0,
+      "step_up": 7.5,
+      "step_down": 30.0,
+    },
+  )
+  cfg.curriculum["push_limit"] = CurriculumTermCfg(
+    func=push_limit, params={"event_name": "push_pelvis"}
+  )
   return cfg
