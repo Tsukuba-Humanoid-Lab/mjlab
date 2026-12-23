@@ -7,6 +7,9 @@ import pytest
 import torch
 
 from mjlab.managers.scene_entity_config import SceneEntityCfg
+from mjlab.tasks.velocity.config.hrp5p.env_cfgs import (
+  hrp5p_push_recovery_flat_env_cfg,
+)
 from mjlab.tasks.velocity.config.hrp5p.push_curriculum import adaptive_push, push_limit
 
 PARAMS: dict[str, Any] = {
@@ -145,3 +148,10 @@ def test_push_limit_reports_the_event():
   w.push.limit[:] = torch.tensor([20.0, 40.0])
   w.env.event_manager.get_term_cfg.return_value.func = w.push
   assert push_limit(w.env, torch.arange(2), "push_pelvis")["mean"] == 30.0
+
+
+def test_task_replaces_the_velocity_kicks():
+  train = hrp5p_push_recovery_flat_env_cfg()
+  assert "push_pelvis" in train.events and "push_robot" not in train.events
+  play = hrp5p_push_recovery_flat_env_cfg(play=True)
+  assert "push_pelvis" not in play.events and "push_limit" not in play.curriculum

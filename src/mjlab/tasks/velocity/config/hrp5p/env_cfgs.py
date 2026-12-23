@@ -248,11 +248,13 @@ def hrp5p_push_recovery_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg
   """Create the official-gains flat configuration with pushes of growing strength.
 
   The pushes are those of the humanoid leaderboard: a horizontal force on the pelvis for
-  0.1 s. Its level n is an impulse of 15 n N s, up to n = 15 (225 N s).
+  0.1 s. Its level n is an impulse of 15 n N s, up to n = 15 (225 N s). They replace the
+  velocity kicks of the other flat tasks.
   """
   cfg = hrp5p_official_gains_flat_env_cfg(play=play)
   if play:
     return cfg
+  cfg.events.pop("push_robot", None)
   cfg.events["push_pelvis"] = EventTermCfg(
     func=adaptive_push,
     mode="step",
