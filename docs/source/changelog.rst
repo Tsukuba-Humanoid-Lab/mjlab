@@ -46,7 +46,8 @@ Added
 - Added ``Mjlab-Velocity-Flat-HRP5P-OfficialGains``, the HRP-5P flat velocity task
   with the PD gains from the robot's description (``pdgains/PDgains_sim.dat``)
   instead of gains derived from the motors. Rerun ``scripts/tools/download_hrp5p.sh``
-  to fetch the gains file next to an existing model.
+  to fetch the gains file next to an existing model. A policy trained with it is in
+  ``policies/flat/v2``.
 - Added ``scripts/tools/export_policy_npz.py`` to export the actor of a checkpoint
   to a torch-free ``.npz``, and the HRP-5P flat policy exported with it to
   ``policies/flat/v1``.

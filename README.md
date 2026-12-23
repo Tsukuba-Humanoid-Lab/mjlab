@@ -26,8 +26,9 @@ adds, on `main`:
   `Mjlab-Velocity-Flat-HRP5P-OfficialGains` is the flat task with the PD gains from
   that repository, which policies for the humanoid leaderboard must use.
 - `scripts/tools/export_policy_npz.py`, which exports a checkpoint's actor to a
-  torch-free `.npz`, and the HRP-5P flat policy exported with it in
-  [`policies/flat/v1`](policies/flat/v1/README.md).
+  torch-free `.npz`, and the HRP-5P flat policies exported with it:
+  [`policies/flat/v1`](policies/flat/v1/README.md) and, with the official PD gains,
+  [`policies/flat/v2`](policies/flat/v2/README.md).
 - A `warp-lang>=1.17` floor, so mjlab installs in the same environment as cuPIQP.
 
 The rest of this README is upstream's: its badges, links and install commands
