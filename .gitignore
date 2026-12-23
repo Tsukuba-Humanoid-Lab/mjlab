@@ -21,3 +21,4 @@ benchmark_results/
 # HRP-5P model (fetched by scripts/tools/download_hrp5p.sh).
 src/mjlab/asset_zoo/robots/hrp5p/xmls/
 src/mjlab/asset_zoo/robots/hrp5p/meshes/
+src/mjlab/asset_zoo/robots/hrp5p/pdgains/

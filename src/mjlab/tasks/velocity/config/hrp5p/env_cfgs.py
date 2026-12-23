@@ -2,6 +2,7 @@
 
 from mjlab.asset_zoo.robots import (
   HRP5P_ACTION_SCALE,
+  get_hrp5p_official_gains_robot_cfg,
   get_hrp5p_robot_cfg,
 )
 from mjlab.envs import ManagerBasedRlEnvCfg
@@ -27,6 +28,10 @@ TORSO = "Chest_Link2"
 FOOT_BODIES = ("Lleg_Link5", "Rleg_Link5")
 FOOT_SITES = ("left_foot", "right_foot")
 FOOT_GEOMS = ("left_foot_collision", "right_foot_collision")
+
+# The official gains are up to ~6x stiffer than the default ones, so the same action
+# would ask for up to ~6x the torque. Shrink the actions to compensate.
+OFFICIAL_GAINS_ACTION_SCALE_FACTOR = 0.5
 
 
 def hrp5p_rough_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
@@ -225,4 +230,16 @@ def hrp5p_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     twist_cmd.ranges.lin_vel_x = (-0.7, 1.2)
     twist_cmd.ranges.ang_vel_z = (-0.7, 0.7)
 
+  return cfg
+
+
+def hrp5p_official_gains_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
+  """Create HRP-5P flat terrain velocity configuration with the official PD gains."""
+  cfg = hrp5p_flat_env_cfg(play=play)
+  cfg.scene.entities = {"robot": get_hrp5p_official_gains_robot_cfg()}
+  joint_pos_action = cfg.actions["joint_pos"]
+  assert isinstance(joint_pos_action, JointPositionActionCfg)
+  joint_pos_action.scale = {
+    k: OFFICIAL_GAINS_ACTION_SCALE_FACTOR * v for k, v in HRP5P_ACTION_SCALE.items()
+  }
   return cfg

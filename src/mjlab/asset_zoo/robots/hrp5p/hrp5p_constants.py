@@ -2,7 +2,7 @@
 
 The MJCF and meshes come from the private isri-aist/hrp5p_mj_description
 repository and are not bundled with mjlab. Run ``scripts/tools/download_hrp5p.sh``
-to fetch them, unmodified, into ``xmls/`` and ``meshes/``. All mjlab-specific
+to fetch them, unmodified, into ``xmls/``, ``meshes/`` and ``pdgains/``. All mjlab-specific
 changes (removing the finger joints and torque motors, adding IMU sensors, naming
 the collision geoms) are applied programmatically in :func:`get_spec`.
 """
@@ -13,8 +13,9 @@ from pathlib import Path
 import mujoco
 
 from mjlab import MJLAB_SRC_PATH
-from mjlab.actuator import BuiltinPositionActuatorCfg
+from mjlab.actuator import BuiltinPositionActuatorCfg, XmlActuatorCfg
 from mjlab.entity import EntityArticulationInfoCfg, EntityCfg
+from mjlab.utils.spec import create_position_actuator
 from mjlab.utils.spec_config import CollisionCfg
 
 ##
@@ -23,6 +24,12 @@ from mjlab.utils.spec_config import CollisionCfg
 
 HRP5P_XML: Path = (
   MJLAB_SRC_PATH / "asset_zoo" / "robots" / "hrp5p" / "xmls" / "HRP5Pmain.xml"
+)
+
+# The robot's official PD gains (mc_mujoco's simulation gains): one "kp kd" line per
+# joint of HRP5Pmain.xml, in its order. Private like the model, so never copied here.
+HRP5P_PD_GAINS: Path = (
+  MJLAB_SRC_PATH / "asset_zoo" / "robots" / "hrp5p" / "pdgains" / "PDgains_sim.dat"
 )
 
 # Finger joints (index, middle, thumb on both hands). They are removed so the
@@ -165,6 +172,54 @@ HRP5P_ACTUATORS: tuple[BuiltinPositionActuatorCfg, ...] = tuple(
 )
 
 ##
+# Official-gains variant.
+##
+
+
+def read_official_gains() -> dict[str, tuple[float, float]]:
+  """Read the official ``(kp, kd)`` of every joint, fingers included."""
+  if not HRP5P_PD_GAINS.exists():
+    raise FileNotFoundError(
+      f"HRP-5P PD gains not found at {HRP5P_PD_GAINS}. "
+      "Run scripts/tools/download_hrp5p.sh to download them."
+    )
+  lines = [
+    line.split("#")[0].split() for line in HRP5P_PD_GAINS.read_text().split("\n")
+  ]
+  gains = [(float(line[0]), float(line[1])) for line in lines if line]
+  spec = mujoco.MjSpec.from_file(str(HRP5P_XML))
+  joints = [j.name for j in spec.joints if j.type != mujoco.mjtJoint.mjJNT_FREE]
+  if len(joints) != len(gains):
+    raise ValueError(
+      f"{HRP5P_PD_GAINS} has {len(gains)} gains for {len(joints)} joints."
+    )
+  return dict(zip(joints, gains, strict=True))
+
+
+def get_official_gains_spec() -> mujoco.MjSpec:
+  """HRP-5P with a position actuator per joint that has its official PD gains.
+
+  The gains are private, so they only ever exist in this spec, not in a config.
+  """
+  spec = get_spec()
+  gains = read_official_gains()
+  joints = [j.name for j in spec.joints if j.type != mujoco.mjtJoint.mjJNT_FREE]
+  for expr, _, effort in _JOINT_SPECS:
+    for name in joints:
+      if re.fullmatch(expr, name):
+        kp, kd = gains[name]
+        create_position_actuator(
+          spec, name, stiffness=kp, damping=kd, effort_limit=effort
+        )
+  return spec
+
+
+HRP5P_OFFICIAL_GAINS_ARTICULATION = EntityArticulationInfoCfg(
+  actuators=(XmlActuatorCfg(target_names_expr=(".*",), command_field="position"),),
+  soft_joint_pos_limit_factor=0.9,
+)
+
+##
 # Keyframe config.
 ##
 
@@ -215,6 +270,16 @@ def get_hrp5p_robot_cfg() -> EntityCfg:
     collisions=(FULL_COLLISION,),
     spec_fn=get_spec,
     articulation=HRP5P_ARTICULATION,
+  )
+
+
+def get_hrp5p_official_gains_robot_cfg() -> EntityCfg:
+  """Get a fresh HRP-5P configuration that uses the official PD gains."""
+  return EntityCfg(
+    init_state=HOME_KEYFRAME,
+    collisions=(FULL_COLLISION,),
+    spec_fn=get_official_gains_spec,
+    articulation=HRP5P_OFFICIAL_GAINS_ARTICULATION,
   )
 
 
