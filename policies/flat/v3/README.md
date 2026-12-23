@@ -5,16 +5,18 @@ needs the PD gains of HRP-5P's description.
 
 - Task: `Mjlab-Velocity-Flat-HRP5P-PushRecovery`
 - Source checkpoint:
-  `hrp5p_push_recovery_velocity_flat/2026-12-24_01-00-50_nokicks/model_4000.pt`
+  `hrp5p_push_recovery_velocity_flat/2026-12-24_01-00-50_nokicks/model_4250.pt`
   (4096 envs). SHA-256:
-  `1ca5a9010804c86861d286584b1be92816318059d011382b555cfdfeb7e55277`
-- Training: continued from v2's `model_2999.pt` for 1000 PPO iterations at commit
+  `8ff602458ced8f2a6bce92311ca7edc97fb3aad6e8eeb59554b4d45a9d510b27`
+- Training: continued from v2's `model_2999.pt` for 1250 PPO iterations at commit
   `05483dd52e36fdca5f1b2dd2b4706ee4c0ae86f9`, with the `push_robot` event removed (the
   task now does this itself) and `initial_impulse` set to 150 N s for `push_pelvis`.
 - Format: the same as v1, including the action scale.
 
 It is one of 15 checkpoints (5 from each of 3 training variants), chosen by the push
-test below and by how well it walks.
+test below and by how high it lifts its feet. The leaderboard scores 0 if a foot never
+lifts 1 cm in a calm walk, and 4 of the 15 fail that at 0.3 m/s. v3 lifts its feet at
+least 1.4 cm at 0.3 m/s and 2.1 cm at 0.5 m/s.
 
 ## Pushes
 
@@ -28,23 +30,25 @@ direction (the leaderboard uses 4), at 0.3 and 0.5 m/s together:
 | 17 (255 N s) | 0 of 128 | 36 of 128 |
 | 19 (285 N s) | 0 of 128 | 49 of 128 |
 
-v3 also survived all 1,920 pushes of levels 1 to 15.
+v3 fell in 1 of the 1,920 pushes of levels 1 to 15 (level 13, 0.5 m/s, to the left).
+The leaderboard's own scoring code, run on a CPU, gives v3 15/15 at both speeds and v2
+its official 13/15 and 12/15.
 
 ## Walking
 
 Simulated for 12 s in the official-gains task's play mode (64 envs, no pushes). v3
-follows random commands less closely than v2:
+follows its commands less closely than v2:
 
 | Command | Falls, v3 | Falls, v2 | Velocity error, v3 | Velocity error, v2 | Yaw rate error, v3 | Yaw rate error, v2 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Random | 0 | 0 | 0.153 m/s | 0.122 m/s | 0.150 rad/s | 0.083 rad/s |
-| Straight, 0.3 m/s | 0 | 0 | 0.066 m/s | 0.064 m/s | 0.068 rad/s | 0.058 rad/s |
-| Straight, 0.5 m/s | 0 | 0 | 0.066 m/s | 0.059 m/s | 0.073 rad/s | 0.071 rad/s |
+| Random | 0 | 0 | 0.140 m/s | 0.122 m/s | 0.152 rad/s | 0.083 rad/s |
+| Straight, 0.3 m/s | 0 | 0 | 0.074 m/s | 0.064 m/s | 0.084 rad/s | 0.058 rad/s |
+| Straight, 0.5 m/s | 0 | 0 | 0.067 m/s | 0.059 m/s | 0.112 rad/s | 0.071 rad/s |
 
 Regenerate with:
 
 ```sh
 uv run python scripts/tools/export_policy_npz.py Mjlab-Velocity-Flat-HRP5P-PushRecovery \
-  logs/rsl_rl/hrp5p_push_recovery_velocity_flat/2026-12-24_01-00-50_nokicks/model_4000.pt \
+  logs/rsl_rl/hrp5p_push_recovery_velocity_flat/2026-12-24_01-00-50_nokicks/model_4250.pt \
   policies/flat/v3
 ```
