@@ -2,6 +2,7 @@
 
 from mjlab.asset_zoo.robots import (
   HRP5P_ACTION_SCALE,
+  get_hrp5p_official_gains_robot_cfg,
   get_hrp5p_robot_cfg,
 )
 from mjlab.envs import ManagerBasedRlEnvCfg
@@ -225,4 +226,15 @@ def hrp5p_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     twist_cmd.ranges.lin_vel_x = (-0.7, 1.2)
     twist_cmd.ranges.ang_vel_z = (-0.7, 0.7)
 
+  return cfg
+
+
+def hrp5p_official_gains_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
+  """Create HRP-5P flat terrain velocity configuration with the official PD gains.
+
+  The action scale stays that of the default gains: although some official gains are
+  several times stiffer, half and a quarter of it learned more slowly.
+  """
+  cfg = hrp5p_flat_env_cfg(play=play)
+  cfg.scene.entities = {"robot": get_hrp5p_official_gains_robot_cfg()}
   return cfg
