@@ -23,6 +23,8 @@ adds, on `main`:
   and `Mjlab-Velocity-Rough-HRP5P` velocity tracking tasks. The model comes from
   the private `isri-aist/hrp5p_mj_description` repository and is not bundled:
   fetch it with `scripts/tools/download_hrp5p.sh`.
+  `Mjlab-Velocity-Flat-HRP5P-OfficialGains` is the flat task with the PD gains from
+  that repository, which policies for the humanoid leaderboard must use.
 - `scripts/tools/export_policy_npz.py`, which exports a checkpoint's actor to a
   torch-free `.npz`, and the HRP-5P flat policy exported with it in
   [`policies/flat/v1`](policies/flat/v1/README.md).
