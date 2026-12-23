@@ -48,6 +48,9 @@ Added
   instead of gains derived from the motors. Rerun ``scripts/tools/download_hrp5p.sh``
   to fetch the gains file next to an existing model. A policy trained with it is in
   ``policies/flat/v2``.
+- Added ``Mjlab-Velocity-Flat-HRP5P-PushRecovery``, the official-gains task with pushes
+  on the pelvis that get stronger while the robot recovers and keeps following its
+  velocity command. A policy trained with it is in ``policies/flat/v3``.
 - Added ``scripts/tools/export_policy_npz.py`` to export the actor of a checkpoint
   to a torch-free ``.npz``, and the HRP-5P flat policy exported with it to
   ``policies/flat/v1``.
