@@ -12,7 +12,7 @@ torch dependency:
 
 Run with:
   uv run python scripts/tools/export_policy_npz.py Mjlab-Velocity-Flat-HRP5P \\
-    logs/rsl_rl/hrp5p_velocity/<run>/model_<iter>.pt policies/flat/v1
+    logs/rsl_rl/hrp5p_velocity_flat/<run>/model_<iter>.pt policies/flat/v1
 """
 
 from __future__ import annotations

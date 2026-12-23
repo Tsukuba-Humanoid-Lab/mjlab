@@ -40,7 +40,9 @@ Added
   ``Mjlab-Velocity-Flat-HRP5P`` and ``Mjlab-Velocity-Rough-HRP5P`` velocity tracking
   tasks. The model comes from the private ``isri-aist/hrp5p_mj_description``
   repository and is not bundled: fetch it with
-  ``scripts/tools/download_hrp5p.sh``.
+  ``scripts/tools/download_hrp5p.sh``. The tasks log to ``hrp5p_velocity_flat`` and
+  ``hrp5p_velocity_rough``. Earlier runs under ``hrp5p_velocity`` need an explicit
+  checkpoint path or a renamed directory.
 - Added ``scripts/tools/export_policy_npz.py`` to export the actor of a checkpoint
   to a torch-free ``.npz``, and the HRP-5P flat policy exported with it to
   ``policies/flat/v1``.
