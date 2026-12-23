@@ -580,6 +580,11 @@ repository and is not bundled: fetch it with
 <code class="docutils literal notranslate"><span class="pre">scripts/tools/download_hrp5p.sh</span></code>. The tasks log to <code class="docutils literal notranslate"><span class="pre">hrp5p_velocity_flat</span></code> and
 <code class="docutils literal notranslate"><span class="pre">hrp5p_velocity_rough</span></code>. Earlier runs under <code class="docutils literal notranslate"><span class="pre">hrp5p_velocity</span></code> need an explicit
 checkpoint path or a renamed directory.</p></li>
+<li><p>Added <code class="docutils literal notranslate"><span class="pre">Mjlab-Velocity-Flat-HRP5P-OfficialGains</span></code>, the HRP-5P flat velocity task
+with the PD gains from the robot’s description (<code class="docutils literal notranslate"><span class="pre">pdgains/PDgains_sim.dat</span></code>)
+instead of gains derived from the motors. Rerun <code class="docutils literal notranslate"><span class="pre">scripts/tools/download_hrp5p.sh</span></code>
+to fetch the gains file next to an existing model. A policy trained with it is in
+<code class="docutils literal notranslate"><span class="pre">policies/flat/v2</span></code>.</p></li>
 <li><p>Added <code class="docutils literal notranslate"><span class="pre">scripts/tools/export_policy_npz.py</span></code> to export the actor of a checkpoint
 to a torch-free <code class="docutils literal notranslate"><span class="pre">.npz</span></code>, and the HRP-5P flat policy exported with it to
 <code class="docutils literal notranslate"><span class="pre">policies/flat/v1</span></code>.</p></li>
