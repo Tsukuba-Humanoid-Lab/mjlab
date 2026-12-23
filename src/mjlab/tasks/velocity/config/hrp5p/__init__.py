@@ -11,7 +11,7 @@ register_mjlab_task(
   task_id="Mjlab-Velocity-Rough-HRP5P",
   env_cfg=hrp5p_rough_env_cfg(),
   play_env_cfg=hrp5p_rough_env_cfg(play=True),
-  rl_cfg=hrp5p_ppo_runner_cfg(),
+  rl_cfg=hrp5p_ppo_runner_cfg(terrain="rough"),
   runner_cls=VelocityOnPolicyRunner,
 )
 
@@ -19,6 +19,6 @@ register_mjlab_task(
   task_id="Mjlab-Velocity-Flat-HRP5P",
   env_cfg=hrp5p_flat_env_cfg(),
   play_env_cfg=hrp5p_flat_env_cfg(play=True),
-  rl_cfg=hrp5p_ppo_runner_cfg(),
+  rl_cfg=hrp5p_ppo_runner_cfg(terrain="flat"),
   runner_cls=VelocityOnPolicyRunner,
 )
