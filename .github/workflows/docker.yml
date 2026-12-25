@@ -33,6 +33,8 @@ permissions:
 
 jobs:
   check_paths:
+    # Upstream only: this fork never uses GitHub-hosted runners. Its tests run on the lab's own machines.
+    if: github.repository == 'mujocolab/mjlab'
     runs-on: ubuntu-22.04
     outputs:
       build: ${{ steps.filter.outputs.any }}

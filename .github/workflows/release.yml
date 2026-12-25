@@ -7,6 +7,8 @@ on:
 
 jobs:
   run:
+    # Upstream only: this fork never uses GitHub-hosted runners. Its tests run on the lab's own machines.
+    if: github.repository == 'mujocolab/mjlab'
     runs-on: ubuntu-latest
     environment:
       name: pypi
