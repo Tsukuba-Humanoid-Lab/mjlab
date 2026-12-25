@@ -28,7 +28,10 @@ adds, on `main`:
 - `scripts/tools/export_policy_npz.py`, which exports a checkpoint's actor to a
   torch-free `.npz`, and the HRP-5P flat policies exported with it:
   [`policies/flat/v1`](policies/flat/v1/README.md) and, with the official PD gains,
-  [`policies/flat/v2`](policies/flat/v2/README.md).
+  [`policies/flat/v2`](policies/flat/v2/README.md),
+  [`policies/flat/v3`](policies/flat/v3/README.md) (trained with strong pushes) and
+  [`policies/flat/v4`](policies/flat/v4/README.md) (also trained on an estimated base
+  state).
 - A `warp-lang>=1.17` floor, so mjlab installs in the same environment as cuPIQP.
 
 The rest of this README is upstream's: its badges, links and install commands

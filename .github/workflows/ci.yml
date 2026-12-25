@@ -25,6 +25,8 @@ env:
 
 jobs:
   lint-format:
+    # Upstream only: this fork never uses GitHub-hosted runners. Its tests run on the lab's own machines.
+    if: github.repository == 'mujocolab/mjlab'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -40,6 +42,8 @@ jobs:
         run: uvx ruff@0.17.4 format --diff
 
   tests:
+    # Upstream only: this fork never uses GitHub-hosted runners. Its tests run on the lab's own machines.
+    if: github.repository == 'mujocolab/mjlab'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -77,6 +81,8 @@ jobs:
         run: uv run --extra cpu --upgrade pytest
 
   ty-check:
+    # Upstream only: this fork never uses GitHub-hosted runners. Its tests run on the lab's own machines.
+    if: github.repository == 'mujocolab/mjlab'
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -93,6 +99,8 @@ jobs:
         run: uv run --extra cpu ty check
 
   stubs:
+    # Upstream only: this fork never uses GitHub-hosted runners. Its tests run on the lab's own machines.
+    if: github.repository == 'mujocolab/mjlab'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -116,6 +124,8 @@ jobs:
   # isolated, freshly resolved install, so packaging and clean-install issues
   # surface on the PR instead of at publish time.
   smoke-test:
+    # Upstream only: this fork never uses GitHub-hosted runners. Its tests run on the lab's own machines.
+    if: github.repository == 'mujocolab/mjlab'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -51,6 +51,8 @@ Added
 - Added ``Mjlab-Velocity-Flat-HRP5P-PushRecovery``, the official-gains task with pushes
   on the pelvis that get stronger while the robot recovers and keeps following its
   velocity command. A policy trained with it is in ``policies/flat/v3``.
+- Added the HRP-5P flat policy ``policies/flat/v4``, trained further from v3 on a base
+  state estimated from an IMU and joint encoders.
 - Added ``scripts/tools/export_policy_npz.py`` to export the actor of a checkpoint
   to a torch-free ``.npz``, and the HRP-5P flat policy exported with it to
   ``policies/flat/v1``.
